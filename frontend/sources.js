@@ -66,7 +66,7 @@
       if (/flac|wave|wav/.test(fmt)) return 4;
       return 5;
     };
-    return list.sort((a, b) => rank(a) - rank(b) || (num(f.size) || 0) - (num(b.size) || 0))[0] || null;
+    return list.sort((a, b) => rank(a) - rank(b) || (num(a.size) || 0) - (num(b.size) || 0))[0] || null;
   }
 
   async function resolveArchive(c, http) {
@@ -131,77 +131,6 @@
     });
   }
 
-  // Tenta obter o link direto de download via APIs públicas do Piped
-  async function tryPipedDownload(youtubeUrl) {
-    try {
-      const vidIdMatch = youtubeUrl.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]+)/);
-      if (!vidIdMatch) return null;
-      
-      // Tenta múltiplas APIs públicas para aumentar a chance de sucesso
-      const apis = [
-        `https://pipedapi.kavin.rocks/videos/${vidIdMatch[1]}`,
-        `https://pipedapi.in/videos/${vidIdMatch[1]}`
-      ];
-
-      for (const apiUrl of apis) {
-        try {
-          const resp = await fetch(apiUrl);
-          if (resp.ok) {
-            const data = await resp.json();
-            
-            // Prioriza formatos combinados (mp4+mp3)
-            let bestFormat = data.streamingData?.adaptiveFormats.find(f => f.itag === 22) || 
-                             data.streamingData?.adaptiveFormats.find(f => f.itag === 18);
-            
-            // Se não tiver combinado, tenta pegar o melhor vídeo e melhor áudio separado
-            if (!bestFormat) {
-              const v = data.streamingData?.adaptiveFormats.find(f => f.mimeType?.includes('video'));
-              const a = data.streamingData?.adaptiveFormats.find(f => f.mimeType?.includes('audio'));
-              if (v && a) {
-                // Retorna o vídeo como principal, mas avisamos que é apenas vídeo
-                bestFormat = v; 
-              } else if (v) {
-                bestFormat = v;
-              } else if (a) {
-                bestFormat = a;
-              }
-            }
-
-            if (bestFormat && bestFormat.url) {
-              return {
-                kind: 'remote',
-                url: decodeURIComponent(bestFormat.url),
-                title: data.title || 'YouTube Video',
-                channel: data.author || '',
-                thumbnail: data.thumbnailUrl || '',
-                duration: data.duration || 0,
-                availability: { downloadable: true, label: 'Pronto para importar', reason: 'Link direto obtido.' },
-                warnings: []
-              };
-            }
-          }
-        } catch (e) { continue; }
-      }
-    } catch (e) { console.warn('Erro geral na busca Piped:', e); }
-    return null;
-  }
-
-  // Fallback nativo usando yt-dlp do Android
-  async function tryNativeFallback(url) {
-    if (window.Capacitor && window.Capacitor.Plugins.YtDlp) {
-      try {
-        const res = await window.Capacitor.Plugins.YtDlp.extract({ url: url });
-        return { 
-          kind: 'remote', 
-          url: res.filePath, 
-          title: 'Mídia Extraída', 
-          availability: { downloadable: true } 
-        };
-      } catch (e) {}
-    }
-    return null;
-  }
-
   // http = { json(url) }. Retorna { kind:'remote'|'preview', ... } ou lança erro com mensagem para o usuário.
   async function analyze(raw, http) {
     const c = classify(raw);
@@ -216,16 +145,6 @@
       if (c.platform === 'youtube') {
         try { p = await http.json('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(c.url)); } catch {}
       }
-      
-      // Tenta primeiro a API Piped para ver se consegue extrair o link direto
-      const pipedResult = c.platform === 'youtube' ? await tryPipedDownload(c.url) : null;
-      if (pipedResult) return pipedResult;
-
-      // Se a API falhou, tenta o fallback nativo (yt-dlp)
-      const nativeResult = await tryNativeFallback(c.url);
-      if (nativeResult) return nativeResult;
-
-      // Fallback final: mostra a prévia
       return {
         kind: 'preview', platform: c.platform, title: (p && p.title) || 'Vídeo do ' + c.name, channel: (p && p.author_name) || c.name,
         thumbnail: (p && p.thumbnail_url) || null, duration: null, warnings: [],
