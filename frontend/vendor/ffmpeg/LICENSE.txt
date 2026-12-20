@@ -1,4 +1,0 @@
-Arquivos desta pasta:
-- index.js, classes.js, const.js, errors.js, types.js, utils.js, worker.js: @ffmpeg/ffmpeg 0.12.15 (MIT) — https://github.com/ffmpegwasm/ffmpeg.wasm
-- ffmpeg-core.js, ffmpeg-core.wasm: @ffmpeg/core 0.12.10 (FFmpeg compilado para WebAssembly; LGPL/GPL conforme os codecs incluídos, entre eles libx264 e libmp3lame) — https://github.com/ffmpegwasm/ffmpeg.wasm e https://ffmpeg.org
-Eles rodam inteiramente no aparelho do usuário; nenhum dado é enviado a servidores.
