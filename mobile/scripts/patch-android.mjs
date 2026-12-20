@@ -1,42 +1,51 @@
-// Ajustes aplicados ao projeto Android gerado pelo `cap add android` (idempotente).
+// mobile/scripts/patch-android.mjs (Atualizado)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import https from 'https';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const gradle = path.join(here, '..', 'android', 'app', 'build.gradle');
-const manifest = path.join(here, '..', 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const MOBILE_ROOT = path.join(__dirname, '..');
+const ASSETS_DIR = path.join(MOBILE_ROOT, 'android', 'app', 'src', 'main', 'assets');
 
-// Android 9 e anterior precisam de permissão para gravar em Documentos; do Android 10 em diante não.
-let mf = fs.readFileSync(manifest, 'utf8');
-if (!mf.includes('WRITE_EXTERNAL_STORAGE')) {
-  mf = mf.replace('<uses-permission android:name="android.permission.INTERNET" />',
-    '<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />');
-  if (!mf.includes('WRITE_EXTERNAL_STORAGE')) throw new Error('não achei a permissão INTERNET no AndroidManifest');
-  fs.writeFileSync(manifest, mf);
-  console.log('AndroidManifest ajustado (gravação no armazenamento só até o Android 9)');
+// URL do binário yt-dlp para Android (x86_64/arm64)
+const YTDLP_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux'; 
+
+console.log('Preparando APK Standalone...');
+
+// 1. Garantir pasta assets
+if (!fs.existsSync(ASSETS_DIR)) {
+    fs.mkdirSync(ASSETS_DIR, { recursive: true });
 }
 
-let s = fs.readFileSync(gradle, 'utf8');
-if (s.includes('SUKY_KEYSTORE')) { console.log('build.gradle já ajustado'); process.exit(0); }
+// 2. Baixar o binário se não existir
+const YTDLP_BIN_PATH = path.join(ASSETS_DIR, 'yt-dlp');
+if (!fs.existsSync(YTDLP_BIN_PATH)) {
+    console.log('Baixando yt-dlp binary...');
+    const file = fs.createWriteStream(YTDLP_BIN_PATH);
+    https.get(YTDLP_URL, (response) => {
+        response.pipe(file);
+        file.on('finish', () => {
+            file.close();
+            console.log('Binário baixado.');
+        });
+    }).on('error', (err) => {
+        console.error('Erro ao baixar:', err);
+    });
+} else {
+    console.log('Binário já existe.');
+}
 
-const rep = (a, b) => { if (!s.includes(a)) throw new Error('trecho não encontrado: ' + a); s = s.replace(a, b); };
-rep('versionCode 1', 'versionCode = Integer.parseInt(System.getenv("SUKY_VERSION_CODE") ?: "1")');
-rep('versionName "1.0"', 'versionName = System.getenv("SUKY_VERSION_NAME") ?: "1.0.0"');
-rep('    buildTypes {', `    signingConfigs {
-        release {
-            // Assinatura de release opcional (Play Store): defina SUKY_KEYSTORE e as demais variáveis.
-            if (System.getenv("SUKY_KEYSTORE")) {
-                storeFile file(System.getenv("SUKY_KEYSTORE"))
-                storePassword System.getenv("SUKY_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("SUKY_KEY_ALIAS")
-                keyPassword System.getenv("SUKY_KEY_PASSWORD")
-            }
-        }
-    }
-    buildTypes {`);
-rep("            minifyEnabled false\n", `            minifyEnabled false
-            if (System.getenv("SUKY_KEYSTORE")) { signingConfig signingConfigs.release }
-`);
-fs.writeFileSync(gradle, s);
-console.log('build.gradle ajustado (versão + assinatura opcional)');
+// 3. Copiar o bridge JS (para o capacitor gerar)
+const SRC_JS_DIR = path.join(MOBILE_ROOT, 'mobile', 'src', 'plugins');
+if (!fs.existsSync(SRC_JS_DIR)) fs.mkdirSync(SRC_JS_DIR, { recursive: true });
+
+const BRIDGE_CODE = `
+import { registerPlugin } from '@capacitor/core';
+export const YtDlpNative = registerPlugin('YtDlpNative', {
+  nativeModuleWarning: 'YtDlpNative is not installed or is empty on this platform.',
+});
+`;
+fs.writeFileSync(path.join(SRC_JS_DIR, 'YtDlpBridge.js'), BRIDGE_CODE);
+
+console.log('Patch concluído!');
