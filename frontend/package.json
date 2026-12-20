@@ -1,1 +1,1 @@
-{ "name": "sukytube-frontend", "private": true, "scripts": { "start": "npx --yes serve . -l 5173" } }
+{ "name": "sukytube-frontend", "private": true, "scripts": { "start": "npx --yes serve . -l 5173", "test": "node --test test/sources.test.mjs" } }

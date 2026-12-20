@@ -5,6 +5,18 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const gradle = path.join(here, '..', 'android', 'app', 'build.gradle');
+const manifest = path.join(here, '..', 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
+
+// Android 9 e anterior precisam de permissão para gravar em Documentos; do Android 10 em diante não.
+let mf = fs.readFileSync(manifest, 'utf8');
+if (!mf.includes('WRITE_EXTERNAL_STORAGE')) {
+  mf = mf.replace('<uses-permission android:name="android.permission.INTERNET" />',
+    '<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />');
+  if (!mf.includes('WRITE_EXTERNAL_STORAGE')) throw new Error('não achei a permissão INTERNET no AndroidManifest');
+  fs.writeFileSync(manifest, mf);
+  console.log('AndroidManifest ajustado (gravação no armazenamento só até o Android 9)');
+}
+
 let s = fs.readFileSync(gradle, 'utf8');
 if (s.includes('SUKY_KEYSTORE')) { console.log('build.gradle já ajustado'); process.exit(0); }
 

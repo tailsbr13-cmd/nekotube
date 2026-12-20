@@ -21,8 +21,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      # URL da API (a mesma variável API_URL usada no GitHub Pages). Sem ela, usa o padrão de mobile/scripts/build-www.mjs
-      SUKYTUBE_API_URL: ${{ vars.API_URL }}
       SUKY_VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4

@@ -2,7 +2,7 @@
   "name": "sukytube-mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "SUKYTUBE - app Android (Capacitor) do conversor de mídia",
+  "description": "SUKYTUBE - app Android (Capacitor) do conversor de m\u00eddia",
   "scripts": {
     "resources": "node scripts/make-resources.mjs",
     "www": "node scripts/build-www.mjs",
@@ -12,10 +12,11 @@
   },
   "dependencies": {
     "@capacitor/app": "^8.1.2",
-    "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.7.1",
     "@capacitor/splash-screen": "^8.0.2",
-    "@capacitor/status-bar": "^8.0.4"
+    "@capacitor/status-bar": "^8.0.4",
+    "@capacitor/filesystem": "^8.1.0",
+    "@capacitor/share": "^8.0.0"
   },
   "devDependencies": {
     "@capacitor/android": "^8.7.1",

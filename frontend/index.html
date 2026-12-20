@@ -37,7 +37,7 @@
     <p class="sub">Converta suas mídias, extraia suas músicas e tenha seus vídeos disponíveis em poucos instantes.</p>
 
     <form id="analyzeForm" class="search" autocomplete="off">
-      <input id="url" type="url" inputmode="url" placeholder="Cole aqui o link do YouTube..." aria-label="Link do YouTube">
+      <input id="url" type="url" inputmode="url" placeholder="Cole aqui o link de uma mídia autorizada..." aria-label="Link da mídia">
       <button class="btn btn-glow" id="analyzeBtn" type="submit">ANALISAR VÍDEO</button>
     </form>
     <p id="urlError" class="error" role="alert" hidden></p>
@@ -54,7 +54,7 @@
   <section id="conversor" class="stack">
     <div id="mediaPanel" class="card" hidden></div>
     <div id="uploadProgress" class="card" hidden>
-      <div class="row"><strong>Enviando arquivo…</strong><span id="upPct">0%</span></div>
+      <div class="row"><strong>Lendo arquivo…</strong><span id="upPct">0%</span></div>
       <div class="bar"><i id="upBar"></i></div>
     </div>
 
@@ -94,14 +94,14 @@
   <section id="biblioteca" class="stack">
     <div class="row"><h2>Minha Biblioteca</h2><button class="btn btn-ghost" id="clearAll">Limpar histórico</button></div>
     <div id="library" class="card list"></div>
-    <p class="muted small">Os arquivos ficam disponíveis para novo download por tempo limitado e depois são apagados automaticamente do servidor.</p>
+    <p class="muted small">Os arquivos ficam salvos no seu próprio aparelho. Nada é enviado a servidores nem guardado online.</p>
   </section>
 
   <section id="sobre" class="stack">
     <h2>Sobre</h2>
     <div class="card">
       <p>O <b>SUKYTUBE</b> é uma ferramenta para converter mídias que você tem o direito de usar: seus próprios vídeos, músicas autorais, conteúdos com licença livre ou arquivos que você foi autorizado a processar.</p>
-      <p>Para links do YouTube, exibimos apenas a prévia pública. <b>Não contornamos DRM, restrições de acesso ou proteções</b> de nenhuma plataforma, e respeitamos os Termos de Serviço e os direitos autorais dos criadores.</p>
+      <p>Para links do YouTube e de redes sociais, exibimos apenas a prévia pública; a importação por link aceita só fontes de download livre (archive.org, Wikimedia Commons e media.ccc.de). A conversão acontece no seu aparelho. <b>Não contornamos DRM, restrições de acesso ou proteções</b> de nenhuma plataforma, e respeitamos os Termos de Serviço e os direitos autorais dos criadores.</p>
       <p class="muted small">Projeto de fãs, sem qualquer associação oficial com a Hasbro. My Little Pony e seus personagens pertencem aos respectivos detentores.</p>
     </div>
   </section>
@@ -118,7 +118,8 @@
 
 <footer class="foot">SUKYTUBE · site de fãs · sem associação oficial com a Hasbro</footer>
 <div id="toast" class="toast" hidden></div>
-<script src="config.js"></script>
+<script src="sources.js"></script>
+<script src="engine.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
