@@ -1,14 +1,11 @@
-
-// Nova pasta/frontend/app.js
+// frontend/app.js
 const API_URL = window.SUKYTUBE_API || 'http://localhost:3001';
 let currentUploadId = null;
-let currentJobId = null;
 let progressInterval = null;
 
 // Elementos da UI
 const urlInput = document.getElementById('url');
 const analyzeBtn = document.getElementById('analyzeBtn');
-const analyzeForm = document.getElementById('analyzeForm');
 const mediaPanel = document.getElementById('mediaPanel');
 const optionsDiv = document.getElementById('options');
 const processingDiv = document.getElementById('processing');
@@ -29,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // 1. Analisar Link
-analyzeForm.addEventListener('submit', async (e) => {
+document.getElementById('analyzeForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const url = urlInput.value.trim();
     if (!url) return showError('Cole um link válido.');
@@ -52,22 +49,27 @@ analyzeForm.addEventListener('submit', async (e) => {
     }
 });
 
-// Exibir informações do vídeo
+// Exibir informações do vídeo e opções
 function displayMediaInfo(info) {
     mediaPanel.innerHTML = `
         <img src="${info.thumbnail || ''}" alt="Thumbnail" style="max-width:100%; border-radius:8px;">
         <h3>${info.title}</h3>
         <p><strong>Plataforma:</strong> ${info.platform || 'Desconhecida'}</p>
         <p><strong>Duração:</strong> ${formatDuration(info.duration)}</p>
-        <button class="btn btn-glow" id="startDownload">Baixar este vídeo</button>
+        
+        <div class="download-options">
+            <button class="btn btn-glow" id="startVideoDownload">📹 Baixar Vídeo</button>
+            <button class="btn btn-glow" id="startAudioDownload">🎵 Baixar Áudio</button>
+        </div>
     `;
     
-    document.getElementById('startDownload').addEventListener('click', () => {
-        // Aqui simplificamos: o backend baixa e converte. 
-        // Para escolha de qualidade específica via yt-dlp direto, precisaríamos 
-        // ajustar o endpoint /api/import ou criar um novo específico para "download direto".
-        // Por enquanto, vamos usar o fluxo padrão de upload/importação do backend.
-        startImportProcess(info.url);
+    // Configurar botões de download
+    document.getElementById('startVideoDownload').addEventListener('click', () => {
+        startImportProcess(info.url, 'video');
+    });
+    
+    document.getElementById('startAudioDownload').addEventListener('click', () => {
+        startImportProcess(info.url, 'audio');
     });
     
     mediaPanel.hidden = false;
@@ -75,13 +77,18 @@ function displayMediaInfo(info) {
 }
 
 // 2. Processo de Importação/Download Real
-async function startImportProcess(url) {
+async function startImportProcess(url, type = 'video') {
     try {
         showProcessing(true);
+        // O backend trata o tipo 'video' ou 'audio' para aplicar as flags corretas do yt-dlp
         const res = await fetch(`${API_URL}/api/import`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-client-id': getClientId() },
-            body: JSON.stringify({ url })
+            body: JSON.stringify({ 
+                url, 
+                quality: type === 'audio' ? 'bestaudio' : 'bestvideo+bestaudio',
+                format: type === 'audio' ? 'mp3' : 'mp4'
+            })
         });
         
         if (!res.ok) throw new Error(await res.json().error);
@@ -106,6 +113,13 @@ async function monitorProgress(importId) {
             if (data.progress !== undefined) {
                 pPct.textContent = `${data.progress}%`;
                 upBar.style.width = `${data.progress}%`;
+                // Se houver velocidade e tamanho estimado, podemos exibir tempo restante
+                if(data.speed && data.size) {
+                    const remaining = Math.max(0, ((data.size / 1024) - (data.processed / 1024)) / (data.speed / 1024));
+                    pStatus.textContent = `Velocidade: ${formatSize(data.speed)} | Restante: ${formatTime(remaining)}`;
+                } else {
+                    pStatus.textContent = 'Processando...';
+                }
             }
             
             if (data.status === 'done') {
@@ -131,7 +145,8 @@ function showSuccess(uploadData) {
         <dt>Tamanho:</dt><dd>${formatSize(uploadData.size)}</dd>
         <dt>Duração:</dt><dd>${formatDuration(uploadData.duration)}</dd>
     `;
-    dlBtn.href = `${API_URL}/api/download/${currentJobId || uploadData.id}`; // Ajuste conforme a resposta real
+    // O botão de download deve apontar para o endpoint correto de download
+    dlBtn.href = `${API_URL}/api/download/${uploadData.id}`;
     clearInterval(progressInterval);
 }
 
@@ -160,6 +175,13 @@ function formatSize(bytes) {
     return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${sizes[i]}`;
 }
 
+function formatTime(seconds) {
+    if (!seconds) return '0s';
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return `${m}m ${s}s`;
+}
+
 function showProcessing(show) {
     processingDiv.hidden = !show;
     if (show) {
@@ -175,7 +197,7 @@ function showLoading(btn, loading) {
 }
 
 function showError(msg) {
-    alert(msg); // Ou use o toast existente
+    alert(msg); 
 }
 
 function loadLibrary() {
