@@ -48,6 +48,7 @@ jobs:
         run: |
           npm run resources
           npm run www
+          rm -rf android   # a pasta pode existir no repositório (só o MainActivity.java); o Capacitor a recria por inteiro
           npx cap add android
           node scripts/patch-android.mjs
           npx capacitor-assets generate --android --assetPath resources
