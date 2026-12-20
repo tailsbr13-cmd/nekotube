@@ -1,154 +1,53 @@
-// frontend/sources.mjs
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUKYTUBE</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Ícones e Favicons -->
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="logo.png">
+</head>
+<body>
+    <div id="app-container">
+        <header>
+            <h1>SUKYTUBE</h1>
+            <p>Conversor e Baixador de Mídia</p>
+        </header>
 
-/**
- * REGRAS DE SUBSTITUIÇÃO (NORMALIZAÇÃO)
- * Garante que URLs variadas sejam padronizadas antes da validação.
- */
-export const URL_REPLACEMENTS = [
-  // Converte links curtos do YouTube para o formato padrão
-  { 
-    match: /^https?:\/\/(?:www\.)?youtu\.be\/(.+)$/i, 
-    replace: 'https://www.youtube.com/watch?v=$1' 
-  },
-  // Converte links de compartilhamento do TikTok
-  {
-    match: /^https?:\/\/t\.tiktok\.com\/([a-zA-Z0-9_-]+)$/i,
-    replace: 'https://www.tiktok.com/@user/video/$1' 
-  },
-  // Remove parâmetros de rastreamento desnecessários
-  {
-    match: /(&t=\d+s|&list=[^&]+|index=\d+|utm_source=.*?&)/g,
-    replace: ''
-  }
-];
+        <main>
+            <section class="input-section">
+                <input type="text" id="urlInput" placeholder="Cole o link aqui (YouTube, TikTok, etc.)">
+                <button id="analyzeBtn">Analisar Link</button>
+                <button id="fileBtn">Usar Arquivo Local</button>
+                <input type="file" id="fileInput" hidden accept="video/*,audio/*">
+            </section>
 
-/**
- * Regra de Escopo Principal
- * Define quais domínios são permitidos e qual plugin os trata.
- */
-export const SCOPE_RULES = [
-  {
-    domain: 'youtube.com',
-    plugin: 'yt-dlp',
-    type: 'video',
-    allowedFormats: ['mp4', 'webm'],
-    maxQuality: 'best'
-  },
-  {
-    domain: 'tiktok.com',
-    plugin: 'yt-dlp',
-    type: 'video',
-    allowedFormats: ['mp4'],
-    maxQuality: 'best'
-  },
-  {
-    domain: 'instagram.com',
-    plugin: 'yt-dlp',
-    type: 'mixed',
-    allowedFormats: ['mp4', 'jpg', 'png']
-  },
-  // Adicione novas fontes aqui
-];
+            <section id="statusArea" class="hidden">
+                <div id="loadingSpinner"></div>
+                <p id="statusText">Aguardando...</p>
+            </section>
 
-/**
- * Aplica as regras de substituição na URL.
- */
-export function normalizeUrl(url) {
-  if (!url || typeof url !== 'string') return '';
-  
-  let normalized = url.trim();
-  
-  for (const rule of URL_REPLACEMENTS) {
-    if (rule.match.test(normalized)) {
-      normalized = normalized.replace(rule.match, rule.replace);
-    }
-  }
-  
-  return normalized;
-}
+            <section id="resultArea" class="hidden">
+                <h2>Resultado</h2>
+                <div id="mediaInfo"></div>
+                <div id="conversionOptions"></div>
+                <button id="downloadBtn">Baixar Agora</button>
+            </section>
 
-/**
- * Função auxiliar para validar se uma URL está dentro do escopo permitido.
- */
-export function isAllowed(url) {
-  try {
-    const cleanUrl = normalizeUrl(url);
-    const urlObj = new URL(cleanUrl);
-    const match = SCOPE_RULES.find(rule => urlObj.hostname.includes(rule.domain));
-    return match ? match : null;
-  } catch (e) {
-    return null;
-  }
-}
+            <section id="librarySection">
+                <h2>Biblioteca</h2>
+                <ul id="libraryList"></ul>
+            </section>
+        </main>
 
-/**
- * Retorna a configuração completa para um download, baseada na URL.
- */
-export async function getSourceConfig(rawUrl) {
-  const url = normalizeUrl(rawUrl);
-  const scope = isAllowed(url);
-  
-  if (!scope) throw new Error(`URL fora do escopo permitido: ${rawUrl}`);
+        <footer>
+            <p>&copy; 2026 SUKYTUBE Project</p>
+        </footer>
+    </div>
 
-  let plugin;
-  try {
-    switch (scope.plugin) {
-      case 'yt-dlp':
-        // Importa o plugin nativo
-        const ytDlpModule = await import('../native/yt-dlp/index.js');
-        plugin = ytDlpModule.downloadMedia;
-        break;
-      default:
-        throw new Error(`Plugin não encontrado: ${scope.plugin}`);
-    }
-  } catch (error) {
-    console.error(`Erro ao carregar plugin para ${scope.domain}:`, error);
-    throw error;
-  }
-
-  return {
-    originalUrl: rawUrl,
-    normalizedUrl: url,
-    ...scope,
-    downloadFn: plugin,
-    args: scope.type === 'video' ? ['-f', 'best'] : [] 
-  };
-}
-
-/**
- * FUNÇÃO PRINCIPAL DE ANÁLISE
- * Esta é a função que seu app.js vai chamar.
- */
-export async function analyze(url, http) {
-  try {
-    // 1. Normaliza e valida
-    const config = await getSourceConfig(url);
-    
-    // 2. Tenta obter metadados via seu serviço interno ou yt-dlp
-    // Como estamos simulando a estrutura, assumimos que o plugin tem uma forma de info
-    // Se você tiver um endpoint específico, use-o aqui.
-    
-    // Exemplo genérico de retorno baseado no que seu app espera:
-    return {
-      title: "Vídeo Analisado", // Substitua pela título real do yt-dlp se disponível
-      channel: "Canal Autorizado",
-      duration: 0, // Em segundos
-      thumbnail: "", // URL da thumb
-      kind: "remote",
-      url: config.normalizedUrl,
-      size: 0,
-      availability: { downloadable: true, label: "Pronto para baixar" },
-      warnings: [],
-      formatOptions: config.args // Passa os argumentos para o download
-    };
-  } catch (err) {
-    throw new Error(err.message || "Não foi possível analisar o link.");
-  }
-}
-
-// Exporta também constantes auxiliares caso precise
-export const SUPPORTED_SOURCES = SCOPE_RULES.map(r => ({
-  id: r.domain,
-  name: r.domain.replace('www.', '').replace('.', ' '),
-  type: r.type
-}));
+    <!-- O script principal carrega como módulo -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>
