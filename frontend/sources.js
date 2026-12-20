@@ -1,9 +1,8 @@
-// mobile/sources.js
+// frontend/sources.mjs
 
 /**
  * REGRAS DE SUBSTITUIÇÃO (NORMALIZAÇÃO)
- * Garante que URLs variadas (como youtu.be ou links curtos) sejam padronizadas
- * antes de serem validadas contra o escopo.
+ * Garante que URLs variadas sejam padronizadas antes da validação.
  */
 export const URL_REPLACEMENTS = [
   // Converte links curtos do YouTube para o formato padrão
@@ -11,12 +10,12 @@ export const URL_REPLACEMENTS = [
     match: /^https?:\/\/(?:www\.)?youtu\.be\/(.+)$/i, 
     replace: 'https://www.youtube.com/watch?v=$1' 
   },
-  // Converte links de compartilhamento do TikTok (t.tiktok.com)
+  // Converte links de compartilhamento do TikTok
   {
     match: /^https?:\/\/t\.tiktok\.com\/([a-zA-Z0-9_-]+)$/i,
-    replace: 'https://www.tiktok.com/@user/video/$1' // Ajuste conforme necessário ou deixe o yt-dlp resolver
+    replace: 'https://www.tiktok.com/@user/video/$1' 
   },
-  // Remove parâmetros de rastreamento desnecessários para limpar a URL
+  // Remove parâmetros de rastreamento desnecessários
   {
     match: /(&t=\d+s|&list=[^&]+|index=\d+|utm_source=.*?&)/g,
     replace: ''
@@ -26,7 +25,6 @@ export const URL_REPLACEMENTS = [
 /**
  * Regra de Escopo Principal
  * Define quais domínios são permitidos e qual plugin os trata.
- * Qualquer novidade futura entra aqui.
  */
 export const SCOPE_RULES = [
   {
@@ -46,21 +44,14 @@ export const SCOPE_RULES = [
   {
     domain: 'instagram.com',
     plugin: 'yt-dlp',
-    type: 'mixed', // Pode ser foto ou vídeo
+    type: 'mixed',
     allowedFormats: ['mp4', 'jpg', 'png']
   },
-  // Adicione novas fontes livres/autorizadas aqui conforme evoluir o projeto
-  // Exemplo futuro:
-  // {
-  //   domain: 'soundcloud.com',
-  //   plugin: 'yt-dlp',
-  //   type: 'audio',
-  //   allowedFormats: ['mp3', 'm4a']
-  // }
+  // Adicione novas fontes aqui
 ];
 
 /**
- * Aplica as regras de substitição na URL.
+ * Aplica as regras de substituição na URL.
  */
 export function normalizeUrl(url) {
   if (!url || typeof url !== 'string') return '';
@@ -81,11 +72,8 @@ export function normalizeUrl(url) {
  */
 export function isAllowed(url) {
   try {
-    // 1. Normaliza a URL primeiro
     const cleanUrl = normalizeUrl(url);
     const urlObj = new URL(cleanUrl);
-    
-    // 2. Verifica se o domínio bate com alguma regra de escopo
     const match = SCOPE_RULES.find(rule => urlObj.hostname.includes(rule.domain));
     return match ? match : null;
   } catch (e) {
@@ -97,21 +85,19 @@ export function isAllowed(url) {
  * Retorna a configuração completa para um download, baseada na URL.
  */
 export async function getSourceConfig(rawUrl) {
-  // Normaliza a URL antes de qualquer processamento
   const url = normalizeUrl(rawUrl);
-  
   const scope = isAllowed(url);
+  
   if (!scope) throw new Error(`URL fora do escopo permitido: ${rawUrl}`);
 
-  // Carrega o plugin dinamicamente
   let plugin;
   try {
     switch (scope.plugin) {
       case 'yt-dlp':
-        const ytDlpModule = await import('./native/yt-dlp/index.js');
+        // Importa o plugin nativo que você criou
+        const ytDlpModule = await import('../native/yt-dlp/index.js');
         plugin = ytDlpModule.downloadMedia;
         break;
-      // Futuros plugins entram aqui
       default:
         throw new Error(`Plugin não encontrado: ${scope.plugin}`);
     }
@@ -125,7 +111,6 @@ export async function getSourceConfig(rawUrl) {
     normalizedUrl: url,
     ...scope,
     downloadFn: plugin,
-    // Adapte argumentos específicos por plataforma se necessário
     args: scope.type === 'video' ? ['-f', 'best'] : [] 
   };
 }
@@ -136,3 +121,39 @@ export const SUPPORTED_SOURCES = SCOPE_RULES.map(r => ({
   name: r.domain.replace('www.', '').replace('.', ' '),
   type: r.type
 }));
+
+// Exporta também as funções antigas de análise (compatibilidade) caso precise
+export const ALLOWED = ['archive.org', 'wikimedia.org', 'ccc.de'];
+export const PREVIEW_ONLY = {
+  youtube: ['youtube.com', 'youtu.be', 'youtube-nocookie.com'],
+  instagram: ['instagram.com'], tiktok: ['tiktok.com'], x: ['x.com', 'twitter.com'],
+  facebook: ['facebook.com', 'fb.watch'], reddit: ['reddit.com', 'redd.it'],
+};
+export const MEDIA_EXT = /\.(mp4|m4v|webm|mkv|mov|ogv|ogg|oga|opus|mp3|m4a|aac|wav|flac)$/i;
+
+export function hostOf(u) {
+  return u.hostname.toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
+}
+
+export function under(h, d) {
+  return h === d || h.endsWith('.' + d);
+}
+
+export function isAllowedHost(h) {
+  return ALLOWED.some((d) => under(h, d));
+}
+
+export function classify(raw) {
+  let t = String(raw || '').trim();
+  if (!t) return { type: 'invalid' };
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) t = 'https://' + t;
+  
+  try { 
+    const u = new URL(t); 
+    return /^https?:$/.test(u.protocol) ? { url: u, host: hostOf(u) } : { type: 'invalid' }; 
+  } catch { 
+    return { type: 'invalid' }; 
+  }
+}
+
+// ... (resto das funções de resolução como resolveArchive, etc., podem ser mantidas se necessário) ...
