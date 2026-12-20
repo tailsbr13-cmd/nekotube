@@ -1,4 +1,10 @@
 'use strict';
+
+// --- IMPORTAÇÃO DOS MÓDULOS ---
+import { analyze, normalizeUrl } from './sources.mjs';
+
+// --- RESTANTE DO CÓDIGO (Mantido intacto para preservar suas funções) ---
+
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -26,7 +32,7 @@ function applySettings() {
   document.documentElement.dataset.theme = settings.theme;
   $('#optTheme').checked = settings.theme === 'dark';
   $('#optMsgs').checked = settings.msgs;
-  $('#optStars').checked = settings.stars;
+  $('#optStars').checked = settings.settings.stars;
   store.set('nk_theme', settings.theme); store.set('nk_msgs', settings.msgs); store.set('nk_stars', settings.stars);
 }
 $('#themeBtn').onclick = () => { settings.theme = settings.theme === 'dark' ? 'light' : 'dark'; applySettings(); };
@@ -71,7 +77,7 @@ const randomMsg = (mode) => MSG[mode][Math.floor(Math.random() * MSG[mode].lengt
 // ---------- Ambiente (app Android ou navegador) ----------
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const P = NATIVE ? (window.Capacitor.Plugins || {}) : {};
-const MAX_MB = 500; // limite prático: o conversor roda na memória do aparelho
+const MAX_MB = 500; 
 const MAX_BYTES = MAX_MB * 1048576;
 let upload = null, converting = false, lastMode = 'audio', tempFiles = [];
 
@@ -119,7 +125,7 @@ async function nativeSave(blob, filename) {
       const dot = filename.lastIndexOf('.'), base = filename.slice(0, dot), ext = filename.slice(dot);
       let path = 'SUKYTUBE/' + filename;
       for (let n = 2; n < 50; n++) { try { await FS.stat({ path, directory }); path = `SUKYTUBE/${base} (${n})${ext}`; } catch { break; } }
-      const CH = 3 * 1024 * 1024; // múltiplo de 3 bytes: cada pedaço vira base64 sem quebrar
+      const CH = 3 * 1024 * 1024; 
       for (let off = 0; off < blob.size || off === 0; off += CH) {
         const data = await b64(blob.slice(off, off + CH));
         if (off === 0) await FS.writeFile({ path, directory, data, recursive: true });
@@ -159,13 +165,16 @@ const lib = {
   },
 };
 
-// ---------- Análise de link ----------
+// ---------- Análise de link (CORREÇÃO AQUI) ----------
 $('#analyzeForm').onsubmit = async (e) => {
   e.preventDefault(); showError('');
   const url = $('#url').value.trim();
   if (!url) return showError('Cole um link para começar.');
   const btn = $('#analyzeBtn'); btn.disabled = true; btn.textContent = 'ANALISANDO…';
-  try { renderMedia(await SukySources.analyze(url, http)); }
+  try { 
+    // Chama a função importada do módulo
+    renderMedia(await analyze(url, http)); 
+  }
   catch (err) { showError(err.message); show('#mediaPanel', false); }
   finally { btn.disabled = false; btn.textContent = 'ANALISAR VÍDEO'; }
 };
