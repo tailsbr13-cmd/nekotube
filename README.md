@@ -1,4 +1,4 @@
-# 🐾 NekoTube
+# SUKYTUBE
 
 Conversor de mídia com tema mágico (site de fãs, sem associação oficial com a Hasbro).
 
@@ -40,3 +40,6 @@ O envio de arquivos e a conversão funcionam independentemente de qualquer fonte
 
 ## Testes
 `cd backend && npm test` — valida a proteção anti-SSRF, o progresso real, os erros e o cancelamento do importador (sem rede, com yt-dlp simulado).
+
+## App Android
+O SUKYTUBE também existe como app Android (Capacitor). Instruções de build e instalação em `ANDROID.md`.

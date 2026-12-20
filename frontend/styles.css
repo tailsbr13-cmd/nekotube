@@ -3,7 +3,7 @@
 --card:rgba(73,48,107,.38);--line:rgba(133,201,255,.2);--input:rgba(33,22,52,.7);--r:20px}
 [data-theme=light]{--bg:linear-gradient(165deg,#F8F5FF 0%,#ece3fb 55%,#d9e8ff 100%);--text:#211634;--muted:#5d4d80;
 --card:rgba(255,255,255,.78);--line:rgba(73,48,107,.18);--input:#fff}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px}
+*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;min-height:100vh;font-family:Poppins,system-ui,sans-serif;background:var(--bg) fixed;color:var(--text);line-height:1.55}
 #stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 header,main,.foot{position:relative;z-index:1}
@@ -96,3 +96,19 @@ label{font-size:.9rem;color:var(--muted);font-weight:500}
  .item{flex-wrap:wrap}.item .acts{width:100%}.item .acts .btn{flex:1;width:auto}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+
+.brand img{border:0;box-shadow:none;border-radius:0}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+.top{padding-top:calc(10px + env(safe-area-inset-top));padding-left:max(clamp(14px,4vw,40px),env(safe-area-inset-left));padding-right:max(clamp(14px,4vw,40px),env(safe-area-inset-right))}
+main{padding-left:max(clamp(14px,4vw,28px),env(safe-area-inset-left));padding-right:max(clamp(14px,4vw,28px),env(safe-area-inset-right))}
+.foot{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+.toast{bottom:calc(22px + env(safe-area-inset-bottom))}
+@media(max-width:760px){
+ input[type=url],select{font-size:16px}
+ .btn,.icon-btn,nav a{min-height:44px}.icon-btn{min-width:44px}
+ .item .acts .btn{min-height:44px;display:flex;align-items:center;justify-content:center}
+ h1{font-size:clamp(1.8rem,9vw,2.6rem)}
+}
+@media(max-width:380px){.brand{font-size:1.1rem}.card{padding:16px}}
+.native body{-webkit-user-select:none;user-select:none}
+.native input,.native select{-webkit-user-select:text;user-select:text}

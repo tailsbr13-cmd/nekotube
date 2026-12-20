@@ -1,4 +1,4 @@
-# Publicando o NekoTube
+# Publicando o SUKYTUBE
 
 Site (frontend) no **GitHub Pages** + API (backend) no **Render** (grátis, via Docker).
 
@@ -30,3 +30,11 @@ Site (frontend) no **GitHub Pages** + API (backend) no **Render** (grátis, via 
 ```bash
 cd backend && docker build -t nekotube-api . && docker run -p 3001:3001 -e FRONTEND_ORIGIN=http://localhost:5173 nekotube-api
 ```
+
+## Observação sobre o nome da API
+O serviço no Render continua se chamando `nekotube-api` (e a URL `https://nekotube-api.onrender.com`) de propósito:
+trocar o nome criaria outro serviço com outra URL. Se quiser renomear, crie o novo serviço e atualize a variável `API_URL`.
+
+## App Android
+O app aceita a API automaticamente (o backend sempre libera a origem `https://localhost` do app).
+Veja `ANDROID.md`.

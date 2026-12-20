@@ -1,0 +1,95 @@
+name: Compilar app Android (SUKYTUBE)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - 'frontend/**'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # URL da API (a mesma variável API_URL usada no GitHub Pages). Sem ela, usa o padrão de mobile/scripts/build-www.mjs
+      SUKYTUBE_API_URL: ${{ vars.API_URL }}
+      SUKY_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar dependências
+        working-directory: mobile
+        run: npm ci
+
+      - name: Gerar identidade visual, site embutido e projeto Android
+        working-directory: mobile
+        run: |
+          npm run resources
+          npm run www
+          npx cap add android
+          node scripts/patch-android.mjs
+          npx capacitor-assets generate --android --assetPath resources
+          npx cap sync android
+
+      - name: Preparar assinatura de release (opcional)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/sukytube.keystore"
+            echo "SUKY_KEYSTORE=$RUNNER_TEMP/sukytube.keystore" >> "$GITHUB_ENV"
+            echo "SUKY_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "SUKY_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "SUKY_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "AAB assinado com a sua chave."
+          else
+            echo "Sem chave de release: o AAB sai sem assinatura (o APK de teste é assinado com a chave de debug)."
+          fi
+
+      - name: Compilar APK (debug) e AAB (release)
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug bundleRelease --no-daemon --stacktrace
+
+      - name: Reunir arquivos
+        run: |
+          mkdir -p dist
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist/SUKYTUBE.apk
+          cp mobile/android/app/build/outputs/bundle/release/app-release.aab dist/SUKYTUBE.aab
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SUKYTUBE-android
+          path: dist/*
+
+      - name: Publicar em Releases (download direto no celular)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create android-latest dist/SUKYTUBE.apk dist/SUKYTUBE.aab \
+            --prerelease --title "SUKYTUBE para Android (build ${{ github.run_number }})" \
+            --notes "APK para instalar no celular (SUKYTUBE.apk) e AAB para a Play Store (SUKYTUBE.aab). Build ${{ github.run_number }}, commit ${{ github.sha }}."

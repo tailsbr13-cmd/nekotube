@@ -18,7 +18,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const cfg = {
   port: +process.env.PORT || 3001,
-  origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
+  // Origens permitidas (CORS): site(s) em FRONTEND_ORIGIN (separados por vírgula) + o app Android (WebView do Capacitor).
+  origins: [...new Set([...(process.env.FRONTEND_ORIGIN || 'http://localhost:5173').split(',').map((x) => x.trim().replace(/\/$/, '')).filter(Boolean), 'https://localhost'])],
   maxUploadMB: +process.env.MAX_UPLOAD_MB || 200,
   maxDurationMin: +process.env.MAX_DURATION_MIN || 60,
   ttlMin: +process.env.FILE_TTL_MIN || 60,
@@ -180,7 +181,7 @@ const publicItem = (r, live) => ({
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({ origin: cfg.origin, allowedHeaders: ['Content-Type', 'x-client-id'] }));
+app.use(cors({ origin: cfg.origins, exposedHeaders: ['Content-Disposition'], allowedHeaders: ['Content-Type', 'x-client-id'] }));
 app.use(express.json({ limit: '10kb' }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false,
   message: { error: 'Muitas requisições. Aguarde um instante.' } }));
@@ -385,7 +386,7 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.status ? err.message : 'Erro interno. Tente novamente.' });
 });
 
-const server = app.listen(cfg.port, () => console.log(`🐾 NekoTube API em http://localhost:${cfg.port}`));
+const server = app.listen(cfg.port, () => console.log(`🐾 SUKYTUBE API em http://localhost:${cfg.port}`));
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => {
   for (const j of jobs.values()) j.proc?.kill('SIGKILL');
   for (const i of imports.values()) i.proc?.kill('SIGKILL');

@@ -1,5 +1,5 @@
 'use strict';
-const API = (window.NEKOTUBE_API || 'http://localhost:3001').replace(/\/$/, '');
+const API = (window.SUKYTUBE_API || window.NEKOTUBE_API || 'http://localhost:3001').replace(/\/$/, '');
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -31,7 +31,7 @@ async function api(path, opts = {}) {
   let r;
   try {
     r = await fetch(API + path, { ...opts, headers: { 'Content-Type': 'application/json', 'x-client-id': cid, ...(opts.headers || {}) } });
-  } catch { throw new Error('Não foi possível conectar ao servidor do NekoTube. Verifique se o backend está em execução.'); }
+  } catch { throw new Error('Não foi possível conectar ao servidor do SUKYTUBE. Verifique se o backend está em execução.'); }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || 'Algo deu errado. Tente novamente.');
   return data;
@@ -145,7 +145,7 @@ function sendFile(file) {
     const fd = new FormData(); fd.append('file', file);
     x.upload.onprogress = (e) => { if (e.lengthComputable) { const p = Math.round(e.loaded / e.total * 100); $('#upPct').textContent = p + '%'; $('#upBar').style.width = p + '%'; } };
     x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch {} x.status < 300 ? resolve(d) : reject(new Error(d.error || 'Falha no envio do arquivo.')); };
-    x.onerror = () => reject(new Error('Não foi possível conectar ao servidor do NekoTube.'));
+    x.onerror = () => reject(new Error('Não foi possível conectar ao servidor do SUKYTUBE.'));
     x.send(fd);
   });
 }
@@ -255,3 +255,26 @@ $('#clearAll').onclick = async () => {
   } catch (err) { b.textContent = err.message; b.hidden = false; }
 })();
 setInterval(() => { if (!document.hidden && !activeJob) loadLibrary(); }, 15000);
+
+
+// ---------- App Android (Capacitor) ----------
+// No navegador nada disso é executado. No app, o WebView não baixa arquivos de outra origem,
+// então o download é entregue ao navegador do sistema (que salva em Downloads).
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+if (NATIVE) {
+  const P = window.Capacitor.Plugins || {};
+  document.documentElement.classList.add('native');
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[download]');
+    if (!a || !a.href || !P.Browser) return;
+    e.preventDefault();
+    P.Browser.open({ url: a.href }).catch(() => toast('Não foi possível iniciar o download.'));
+  });
+  if (P.App) P.App.addListener('backButton', () => {
+    const away = scrollY > 120 || (location.hash && location.hash !== '#inicio');
+    if (away) { history.replaceState(null, '', '#inicio'); scrollTo({ top: 0, behavior: 'smooth' }); }
+    else P.App.minimizeApp ? P.App.minimizeApp() : P.App.exitApp();
+  });
+  if (P.StatusBar) { P.StatusBar.setStyle({ style: 'DARK' }).catch(() => {}); P.StatusBar.setBackgroundColor({ color: '#211634' }).catch(() => {}); }
+  if (P.SplashScreen) P.SplashScreen.hide().catch(() => {});
+}
