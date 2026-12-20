@@ -1,4 +1,4 @@
-// frontend/app.js// frontend/app.js (Versão atualizada para usar o Plugin Nativo)
+// frontend/app.js (Versão atualizada para usar o Plugin Nativo)
 
 import { Plugins } from '@capacitor/core'; // Importa o núcleo do Capacitor
 import { analyze, AUDIO_FORMATS } from './sources.js';
