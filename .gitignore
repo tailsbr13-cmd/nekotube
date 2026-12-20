@@ -1,6 +1,5 @@
 node_modules
 .env
-backend/data
 # Gerados pelo build do app (o workflow recria tudo)
 mobile/node_modules
 mobile/www
