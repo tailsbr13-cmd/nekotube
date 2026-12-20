@@ -1,53 +1,67 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SUKYTUBE</title>
-    <link rel="stylesheet" href="styles.css">
-    <!-- Ícones e Favicons -->
-    <link rel="icon" type="image/png" href="favicon.png">
-    <link rel="apple-touch-icon" href="logo.png">
-</head>
-<body>
-    <div id="app-container">
-        <header>
-            <h1>SUKYTUBE</h1>
-            <p>Conversor e Baixador de Mídia</p>
-        </header>
+// frontend/sources.js
 
-        <main>
-            <section class="input-section">
-                <input type="text" id="urlInput" placeholder="Cole o link aqui (YouTube, TikTok, etc.)">
-                <button id="analyzeBtn">Analisar Link</button>
-                <button id="fileBtn">Usar Arquivo Local</button>
-                <input type="file" id="fileInput" hidden accept="video/*,audio/*">
-            </section>
+const ALLOWED = [
+    'youtube.com', 'youtu.be', 
+    'tiktok.com', 'vm.tiktok.com', 
+    'instagram.com', 'www.instagram.com',
+    'twitter.com', 'x.com'
+];
 
-            <section id="statusArea" class="hidden">
-                <div id="loadingSpinner"></div>
-                <p id="statusText">Aguardando...</p>
-            </section>
+function isAllowed(url) {
+    try {
+        const domain = new URL(url).hostname;
+        return ALLOWED.some(d => domain.includes(d));
+    } catch (e) {
+        return false;
+}
 
-            <section id="resultArea" class="hidden">
-                <h2>Resultado</h2>
-                <div id="mediaInfo"></div>
-                <div id="conversionOptions"></div>
-                <button id="downloadBtn">Baixar Agora</button>
-            </section>
+function classify(url) {
+    if (url.includes('youtube') || url.includes('youtu.be')) return 'youtube';
+    if (url.includes('tiktok')) return 'tiktok';
+    if (url.includes('instagram')) return 'instagram';
+    if (url.includes('twitter') || url.includes('x.com')) return 'twitter';
+    return 'unknown';
+}
 
-            <section id="librarySection">
-                <h2>Biblioteca</h2>
-                <ul id="libraryList"></ul>
-            </section>
-        </main>
+async function resolveYoutube(url) {
+    // Simulação de resolução para demonstração
+    // Em produção, isso chamaria um backend ou yt-dlp via plugin
+    return {
+        title: "Vídeo do YouTube (Prévia)",
+        duration: "03:45",
+        thumbnail: "https://via.placeholder.com/320x180?text=YouTube+Thumb",
+        format: "mp4",
+        quality: "720p"
+    };
+}
 
-        <footer>
-            <p>&copy; 2026 SUKYTUBE Project</p>
-        </footer>
-    </div>
+async function resolveTikTok(url) {
+    return {
+        title: "TikTok Video (Sem Marca d'água)",
+        duration: "00:30",
+        thumbnail: "https://via.placeholder.com/320x180?text=TikTok+Thumb",
+        format: "mp4",
+        quality: "HD"
+    };
+}
 
-    <!-- O script principal carrega como módulo -->
-    <script type="module" src="app.js"></script>
-</body>
-</html>
+const resolveFunctions = {
+    youtube: resolveYoutube,
+    tiktok: resolveTikTok,
+    instagram: (url) => ({ title: "Instagram Post", format: "mp4" }),
+    twitter: (url) => ({ title: "Tweet Video", format: "mp4" })
+};
+
+export async function analyze(url) {
+    if (!isAllowed(url)) {
+        throw new Error("Domínio não permitido.");
+    }
+    
+    const type = classify(url);
+    const resolver = resolveFunctions[type] || resolveYoutube;
+    
+    return await resolver(url);
+}
+
+export const AUDIO_FORMATS = ['mp3', 'wav', 'ogg'];
+export const VIDEO_FORMATS = ['mp4', 'webm'];
